@@ -2,10 +2,10 @@
   import Controller from './Controller.svelte'
   import ControllerBoard from './ControllerBoard.svelte'
   import ControllerBlockActiveBoards from './ControllerBlockActiveBoards.svelte'
-  import { AppWebsocket, AdminWebsocket } from '@holochain/client';
+  import { AppWebsocket, AdminWebsocket, type AppWebsocketConnectionOptions } from '@holochain/client';
   import '@shoelace-style/shoelace/dist/themes/light.css';
   import 'highlight.js/styles/github.css';
-  import { WeaveClient, isWeaveContext, initializeHotReload, type WAL} from "@theweave/api";;
+  import { WeaveClient, isWeaveContext, initializeHotReload, type WAL} from "@theweave/api";
   import { ProfilesClient, ProfilesStore } from '@holochain-open-dev/profiles';
   import "@holochain-open-dev/profiles/dist/elements/profiles-context.js";
   import "@holochain-open-dev/profiles/dist/elements/profile-prompt.js";
@@ -13,7 +13,6 @@
   import LogoIcon from "./icons/LogoIcon.svelte";
   import { appletServices } from './we';
   import ControllerCreate from './ControllerCreate.svelte'
-  import Sync from './Sync.svelte';
 
   const appId = import.meta.env.VITE_APP_ID ? import.meta.env.VITE_APP_ID : 'calcy'
   const roleName = 'calcy'
@@ -93,8 +92,7 @@
           await adminWebsocket.authorizeSigningCredentials(cellIds[0]);
         }
         console.log("appPort and Id is", appPort, appId);
-        // const params: AppWebsocketConnectionOptions = { url: new URL(url) };
-        const params = { url: new URL(url) };
+        const params: AppWebsocketConnectionOptions = { url: new URL(url) };
         console.log("params", params);
         if (tokenResp) params.token = tokenResp.token;
         console.log("connecting to app port at:", params.url);
@@ -137,47 +135,35 @@
               // threw on an undefined wal and the view sat on its spinner
               // forever. Hoisted so no arm can forget it again.
               wal = weClient.renderInfo.view.wal
-              switch (weClient.renderInfo.view.recordInfo.roleName) {
+              const recordInfo = weClient.renderInfo.view.recordInfo
+              switch (recordInfo?.roleName) {
                 case "calcy":
-                  switch (weClient.renderInfo.view.recordInfo.integrityZomeName) {
+                  switch (recordInfo.integrityZomeName) {
                     case "syn_integrity":
-                      switch (weClient.renderInfo.view.recordInfo.entryType) {
+                      switch (recordInfo.entryType) {
                         case "document":
                         case "spreadsheet":
                           renderType = RenderType.WAL
                           break;
                         default:
-                          throw new Error("Unknown entry type:"+weClient.renderInfo.view.entryType);
+                          throw new Error("Unknown entry type:"+recordInfo.entryType);
                       }
                       break;
                     default:
-                      throw new Error("Unknown integrity zome:"+weClient.renderInfo.view.integrityZomeName);
+                      throw new Error("Unknown integrity zome:"+recordInfo.integrityZomeName);
                   }
                   break;
                 default:
-                  throw new Error("Unknown role name:"+weClient.renderInfo.view.roleName);
+                  throw new Error("Unknown role name:"+recordInfo?.roleName);
               }
               break;
             default:
               throw new Error("Unsupported applet-view type");
           }
           break;
-        case "cross-applet-view":
-          // FIXME: pre-existing bug, unchanged by the 0.7 upgrade. `this` is not the
-          // component instance inside this module-scope function, so `this.weClient`
-          // is undefined at runtime and typed `any` at compile time — which is also
-          // why TypeScript never flagged the 'block' case this switch used to carry
-          // (removed here, since CrossGroupView is { type: 'main' } only in 0.7).
-          // Every arm falls through to the throw, so this view has never worked.
+        case "cross-group-view":
           // ui/weave.config.json sets crossGroupView: false, so Moss does not request it.
-          switch (this.weClient.renderInfo.view.type) {
-            case "main":
-              // here comes your rendering logic for the cross-applet main view
-              //break;
-            default:
-              throw new Error("Unknown cross-applet-view render type.")
-          }
-          break;
+          throw new Error("Calcy has no cross-group view.")
         default:
           throw new Error("Unknown render view type");
 
@@ -231,7 +217,6 @@
   {/if}
 
 </profiles-context>
-<!-- <Sync client={client}/> -->
 {:else}
 <div class="loading"><div class="loader"></div></div>
 {/if}

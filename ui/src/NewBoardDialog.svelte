@@ -5,7 +5,7 @@
     import type { BoardProps } from './board';
     import '@shoelace-style/shoelace/dist/components/dialog/dialog.js';
     import '@shoelace-style/shoelace/dist/components/button/button.js';
-    import type SlDialog from '@shoelace-style/shoelace/dist/components/dialog/dialog';
+    import type SlDialog from '@shoelace-style/shoelace/dist/components/dialog/dialog.js';
     let dialog: SlDialog
     
     const { getStore } :any = getContext('store');
