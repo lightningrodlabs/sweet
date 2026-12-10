@@ -1,15 +1,15 @@
 <script lang="ts">
   import { CalcyStore } from './store'
   import { setContext } from 'svelte';
-  import type { AppAgentClient } from '@holochain/client';
+  import type { AppClient } from '@holochain/client';
   import type { SynStore } from '@holochain-syn/core';
   import type { ProfilesStore } from "@holochain-open-dev/profiles";
   import BoardMenu from "./BoardMenu.svelte";
-  import type { WeClient } from "@theweave/api";;
+  import type { WeaveClient } from "@theweave/api";
 
   export let roleName = ""
-  export let client : AppAgentClient
-  export let weClient : WeClient
+  export let client : AppClient
+  export let weClient : WeaveClient
   export let profilesStore : ProfilesStore
 
   let store: CalcyStore = new CalcyStore (

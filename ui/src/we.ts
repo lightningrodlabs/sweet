@@ -5,7 +5,7 @@ import { BoardType } from './boardList';
 import { searchSheets } from './sheetSearch';
 import type { AppletHash, AppletServices, AssetInfo, RecordInfo, SearchHit, SearchOptions, WAL, WeaveServices } from '@theweave/api';
 import { getMyDna } from './util';
-import { LazyHoloHashMap } from '@holochain/client';
+import { HoloHashMap, LazyHoloHashMap } from '@holochain/client';
 import type { AppClient, DnaHash, EntryHash, RoleName } from '@holochain/client';
 
 
@@ -147,7 +147,7 @@ async function loadAllBoards(appletClient: AppClient): Promise<{ dnaHash: DnaHas
         docHashes => sliceAndJoin(boardData, docHashes, {errors: "filter_out"})
     )
 
-    const boardMap = await toPromise(allBoardsAsync) as ReadonlyMap<EntryHash, BoardState>
+    const boardMap: HoloHashMap<EntryHash, BoardState> = await toPromise(allBoardsAsync)
     const boards = Array.from(boardMap.entries()).filter(([_, state]) => !!state)
     const dnaHash = await getMyDna(ROLE_NAME, appletClient)
     return { dnaHash, boards }

@@ -6,7 +6,7 @@
     import { encodeHashToBase64, type EntryHash, type EntryHashB64 } from '@holochain/client';
     import '@shoelace-style/shoelace/dist/components/dialog/dialog.js';
     import '@shoelace-style/shoelace/dist/components/button/button.js';
-    import type SlDialog from '@shoelace-style/shoelace/dist/components/dialog/dialog';
+    import type SlDialog from '@shoelace-style/shoelace/dist/components/dialog/dialog.js';
     import type { Board, BoardProps, BoardState, } from '../board';
 
     let boardHash:EntryHash|undefined = undefined

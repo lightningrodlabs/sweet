@@ -94,7 +94,7 @@ export class BoardList {
     archivedBoardHashes: AsyncReadable<EntryHash[]>
  //   typedHashes: AsyncReadable<Array<TypedHash>>
     activeBoard: Writable<Board| undefined> = writable(undefined)
-    allBoards: AsyncReadable<ReadonlyMap<Uint8Array, BoardAndLatestState>>
+    allBoards: AsyncReadable<HoloHashMap<EntryHash, BoardAndLatestState>>
     activeBoardHash: Writable<EntryHash| undefined> = writable(undefined)
     activeBoardHashB64: Readable<string| undefined> = derived(this.activeBoardHash, s=> s ? encodeHashToBase64(s): undefined)
     activeWorkspaceHash: Writable<EntryHash| undefined> = writable(undefined)
@@ -139,7 +139,7 @@ export class BoardList {
         )
     )
         
-    allAgentBoards: AsyncReadable<ReadonlyMap<AgentPubKey, Array<BoardAndLatestState>>>
+    allAgentBoards: AsyncReadable<HoloHashMap<AgentPubKey, Array<BoardAndLatestState>>>
     allAuthorAgents: AsyncReadable<AgentPubKey[]>
 
     constructor(public profilseStore: ProfilesStore, public synStore: SynStore) {
@@ -263,7 +263,7 @@ export class BoardList {
         return this.makeBoard(newBoard)
     }
 
-    async makeBoard(options: BoardState) : Promise<Board> {
+    async makeBoard(options: Partial<BoardState>) : Promise<Board> {
         if (!options.name) {
             options.name = "Untitled"
         }
