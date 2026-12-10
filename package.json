@@ -33,7 +33,7 @@
     "@holochain/client": "^0.21.1"
   },
   "devDependencies": {
-    "@theweave/cli": "^0.16.0-rc.2",
+    "@theweave/cli": "^0.16.0-rc.13",
     "@holochain/hc-spin": "^0.700.1-rc.0",
     "bestzip": "^2.2.0",
     "concurrently": "^6.2.1",
