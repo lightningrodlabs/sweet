@@ -12,8 +12,7 @@
     import type { v1 as uuidv1 } from "uuid";
     import { toPromise } from "@holochain-open-dev/stores";
     import type { CalcyStore } from "./store";
-    import type { BoardState } from "./board";
-    import { searchSheets, type SheetSearchResult } from "./sheetSearch";
+    import { searchSheets, type SheetBoard, type SheetSearchResult } from "./sheetSearch";
 
     const MAX_MATCHES_PER_BOARD = 3
 
@@ -31,7 +30,7 @@
     const doSearch = async (text:string) => {
         showSearchResults = true
         const all = await toPromise(store.boardList.allBoards)
-        const boards: Array<[EntryHash, BoardState]> = Array.from(all.entries()).map(([hash, b]) => [hash, b.latestState])
+        const boards: Array<SheetBoard<EntryHash>> = Array.from(all.entries()).map(([hash, b]) => [hash, b.latestState, b.lastModified])
         foundBoards = searchSheets(boards, text, MAX_MATCHES_PER_BOARD)
 
     }

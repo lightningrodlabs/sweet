@@ -60,6 +60,8 @@ export interface BoardAndLatestState {
     board: Board,
     latestState: BoardState,
     tip: EntryHash,
+    /** When the workspace tip was committed, in milliseconds since the Unix epoch. */
+    lastModified?: number,
 }
 
 export const createEmptySpreadsheetData = () => {
@@ -114,7 +116,10 @@ export class BoardList {
         const tip = pipe(board,
             board => board.workspace.tip
             )
-        return alwaysSubscribed(pipe(joinAsync([tip, latestState, board]), ([tip, latestState, board]) => {return {board, latestState, tip: tip ? tip.entryHash : undefined}}))
+        return alwaysSubscribed(pipe(joinAsync([tip, latestState, board]), ([tip, latestState, board]) => {
+            // EntryRecord converts the action's timestamp to milliseconds.
+            return {board, latestState, tip: tip ? tip.entryHash : undefined, lastModified: tip?.action.header.timestamp}
+        }))
     })
 
     agentBoardHashes: LazyHoloHashMap<AgentPubKey, AsyncReadable<Array<BoardAndLatestState>>> = new LazyHoloHashMap(agent =>

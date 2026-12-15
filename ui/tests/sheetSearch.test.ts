@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { columnName, currentSheets, searchSheets } from '../src/sheetSearch'
+import { columnName, currentSheets, searchSheets, sheetSearchHits } from '../src/sheetSearch'
 
 const cmd = (id: string, params: any) => ({ syncId: '', id, params })
 
@@ -73,6 +73,76 @@ describe('searchSheets', () => {
     const [result] = searchSheets([['a', many]], 'q', 2)
     expect(result.matches.length).toBe(2)
     expect(result.matchCount).toBe(3)
+  })
+})
+
+describe('sheetSearchHits', () => {
+  const dna = new Uint8Array([1])
+  const icons = { spreadsheet: 'sheet-icon', document: 'doc-icon' }
+  const options = { limit: 10, maxMatchesPerHit: 5 }
+  const hash = (n: number) => new Uint8Array([n])
+  const withCell = (name: string, text: string) =>
+    board([cmd('sheet.mutation.set-range-values', { subUnitId: 's1', cellValue: { 1: { 1: { v: text } } } })], name)
+  const names = (hits: Array<any>) => hits.map(h => h.assetInfo.name)
+
+  it('returns nothing for an empty query', () => {
+    expect(sheetSearchHits([[hash(1), withCell('A', 'kiwi'), 1000]], ' ', options, dna, icons)).toEqual([])
+  })
+
+  it('gives a hit with no matches when only the title matches', () => {
+    const [hit] = sheetSearchHits([[hash(1), board([], 'Kiwi plan'), 1000]], 'kiwi', options, dna, icons)
+    expect(hit).toEqual({
+      wal: { hrl: [dna, hash(1)], context: JSON.stringify({ docType: 'spreadsheet' }) },
+      assetInfo: { icon_src: 'sheet-icon', name: 'Kiwi plan' },
+      lastModified: 1000,
+    })
+  })
+
+  it('lists cell matches, cut to maxMatchesPerHit, with matchCount', () => {
+    const many = board([cmd('sheet.mutation.set-range-values', { subUnitId: 's1', cellValue: { 1: { 0: { v: 'kiwi 1' }, 1: { v: 'kiwi 2' }, 2: { v: 'kiwi 3' } } } })])
+    const [hit] = sheetSearchHits([[hash(1), many, 1000]], 'kiwi', { ...options, maxMatchesPerHit: 2 }, dna, icons)
+    expect(hit.matches!.map(m => m.label)).toEqual(['Sheet1!A2', 'Sheet1!B2'])
+    expect(hit.matchCount).toBe(3)
+    const [all] = sheetSearchHits([[hash(1), many, 1000]], 'kiwi', options, dna, icons)
+    expect(all.matches!.length).toBe(3)
+    expect(all).not.toHaveProperty('matchCount')
+    const [none] = sheetSearchHits([[hash(1), many, 1000]], 'kiwi', { ...options, maxMatchesPerHit: 0 }, dna, icons)
+    expect(none).not.toHaveProperty('matches')
+    expect(none.matchCount).toBe(3)
+  })
+
+  it('sorts by lastModified, most recent first, hits without a time last, then cuts to limit', () => {
+    const boards: Array<any> = [
+      [hash(1), withCell('Old', 'kiwi'), 1000],
+      [hash(2), withCell('No time', 'kiwi'), undefined],
+      [hash(3), withCell('New', 'kiwi'), 3000],
+      [hash(4), withCell('Middle', 'kiwi'), 2000],
+    ]
+    const hits = sheetSearchHits(boards, 'kiwi', options, dna, icons)
+    expect(hits.map(h => [h.assetInfo.name, h.lastModified])).toEqual([['New', 3000], ['Middle', 2000], ['Old', 1000], ['No time', undefined]])
+    expect(hits[3]).not.toHaveProperty('lastModified')
+    expect(names(sheetSearchHits(boards, 'kiwi', { ...options, limit: 2 }, dna, icons))).toEqual(['New', 'Middle'])
+    expect(sheetSearchHits(boards, 'kiwi', { ...options, limit: 0 }, dna, icons)).toEqual([])
+  })
+
+  it('puts title matches first among hits with the same time', () => {
+    const boards: Array<any> = [[hash(1), withCell('Cells', 'kiwi'), 1000], [hash(2), board([], 'Kiwi'), 1000]]
+    expect(names(sheetSearchHits(boards, 'kiwi', options, dna, icons))).toEqual(['Kiwi', 'Cells'])
+  })
+
+  it('uses the document icon for document boards', () => {
+    const doc = { ...board([], 'Kiwi notes'), type: 'document' }
+    const [hit] = sheetSearchHits([[hash(1), doc, 1000]], 'kiwi', options, dna, icons)
+    expect(hit.assetInfo.icon_src).toBe('doc-icon')
+  })
+
+  it('finds a match in a cell that a later edit wrote, not in one it overwrote', () => {
+    const edited = board([
+      cmd('sheet.mutation.set-range-values', { subUnitId: 's1', cellValue: { 1: { 1: { v: 'kiwi' } } } }),
+      cmd('sheet.mutation.set-range-values', { subUnitId: 's1', cellValue: { 1: { 1: { v: 'plum' } } } }),
+    ])
+    expect(sheetSearchHits([[hash(1), edited, 1000]], 'kiwi', options, dna, icons)).toEqual([])
+    expect(sheetSearchHits([[hash(1), edited, 1000]], 'plum', options, dna, icons).length).toBe(1)
   })
 })
 

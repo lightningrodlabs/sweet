@@ -1,5 +1,6 @@
 import { snippetAround } from '@theweave/api';
-import type { SearchMatch } from '@theweave/api';
+import type { SearchHit, SearchMatch, SearchOptions } from '@theweave/api';
+import type { DnaHash, EntryHash } from '@holochain/client';
 import type { BoardState, SpreadsheetCommand } from './board';
 
 // Search over sheets, shared by the in-app search field and Moss's search.
@@ -13,9 +14,13 @@ import type { BoardState, SpreadsheetCommand } from './board';
 type CellText = Map<number, Map<number, string>>   // row -> col -> text
 type SheetText = { name: string, cells: CellText }
 
+/** A board's document hash, its latest state, and when it last changed, in milliseconds. */
+export type SheetBoard<H> = [hash: H, state: BoardState, lastModified?: number]
+
 export type SheetSearchResult<H> = {
     hash: H,
     state: BoardState,
+    lastModified?: number,
     inTitle: boolean,
     matches: Array<SearchMatch>,
     matchCount: number,
@@ -213,20 +218,55 @@ function cellMatches(state: BoardState, searchText: string, max: number) {
     return { matches, matchCount }
 }
 
+const usableTime = (t: number | undefined) => Number.isFinite(t) && t! > 0 ? t : undefined
+
 // Boards whose title or cell text contains `searchFilter`, ignoring case.
-// Title matches come first.
-export function searchSheets<H>(boards: Iterable<[H, BoardState]>, searchFilter: string, maxMatchesPerHit: number): Array<SheetSearchResult<H>> {
+// The most recently changed first, boards without a time last; for equal
+// times, title matches first.
+export function searchSheets<H>(boards: Iterable<SheetBoard<H>>, searchFilter: string, maxMatchesPerHit: number): Array<SheetSearchResult<H>> {
     const searchText = searchFilter.trim().toLowerCase()
     if (!searchText) return []
-    const inTitle: Array<SheetSearchResult<H>> = []
-    const inCells: Array<SheetSearchResult<H>> = []
-    for (const [hash, state] of boards) {
+    const found: Array<SheetSearchResult<H> & { order: number }> = []
+    for (const [hash, state, time] of boards) {
         if (!state) continue
-        const titleMatch = (state.name ?? '').toLowerCase().includes(searchText)
+        const inTitle = (state.name ?? '').toLowerCase().includes(searchText)
         const { matches, matchCount } = cellMatches(state, searchText, maxMatchesPerHit)
-        if (!titleMatch && matchCount == 0) continue
-        const result = { hash, state, inTitle: titleMatch, matches, matchCount };
-        (titleMatch ? inTitle : inCells).push(result)
+        if (!inTitle && matchCount == 0) continue
+        found.push({ hash, state, lastModified: usableTime(time), inTitle, matches, matchCount, order: found.length })
     }
-    return [...inTitle, ...inCells]
+    return found
+        .sort((a, b) =>
+            (b.lastModified ?? 0) - (a.lastModified ?? 0)
+            || Number(b.inTitle) - Number(a.inTitle)
+            || a.order - b.order)
+        .map(({ order, ...result }) => result)
+}
+
+export type SheetIcons = { spreadsheet: string, document: string }
+
+// The Moss search hits for `searchFilter`: one per board, the most recent
+// first, cut to `options.limit`. Cell matches go into `matches`; a match only
+// in the title gives a hit without `matches`.
+export function sheetSearchHits(
+    boards: Iterable<SheetBoard<EntryHash>>,
+    searchFilter: string,
+    options: SearchOptions,
+    dnaHash: DnaHash,
+    icons: SheetIcons,
+): Array<SearchHit> {
+    return searchSheets(boards, searchFilter, Math.max(0, options.maxMatchesPerHit))
+        .slice(0, Math.max(0, options.limit))
+        .map(({ hash, state, lastModified, matches, matchCount }) => {
+            const hit: SearchHit = {
+                wal: { hrl: [dnaHash, hash], context: JSON.stringify({ docType: state.type }) },
+                assetInfo: {
+                    icon_src: state.type == 'document' ? icons.document : icons.spreadsheet,
+                    name: state.name,
+                },
+            }
+            if (lastModified !== undefined) hit.lastModified = lastModified
+            if (matches.length > 0) hit.matches = matches
+            if (matchCount > matches.length) hit.matchCount = matchCount
+            return hit
+        })
 }
