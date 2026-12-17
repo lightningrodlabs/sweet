@@ -18,8 +18,9 @@ import Participants from "./shared/Participants.svelte";
 import { deepEqual } from "fast-equals";
 import { debounce, removeSymbolFields, changeUndefinedToEmptyString, extractActionsFromCommands, extractJSONXFromCommands } from "./util";
 
-import type { WAL } from "@theweave/api";;
+import type { WAL } from "@theweave/api";
 import type { IWorkbookData } from '@univerjs/core';
+import type { FWorksheet } from '@univerjs/sheets/facade';
 
 import "@univerjs/design/lib/index.css";
 import "@univerjs/ui/lib/index.css";
@@ -114,7 +115,7 @@ const updateSheet = async () => {
   applyingRemoteChange = true;
   try {
     const wb = univerAPI.getActiveWorkbook();
-    const localSheets = new Map(wb.getSheets().map(s => [s.getSheetId(), s]));
+    const localSheets = new Map<string, FWorksheet>(wb.getSheets().map((s: FWorksheet) => [s.getSheetId(), s]));
 
     // Pre-compute plugin resource maps for per-sheet diffing
     const findRes = (wb: any, name: string) => (wb.resources ?? []).find((r: any) => r.name === name);
@@ -552,14 +553,14 @@ const test = () => {
             type="text"
             value={$synState.name}
             on:input={(e) => {
-              activeBoard.requestChanges([{type: 'set-name', name: e.target.value}])
+              activeBoard.requestChanges([{type: 'set-name', name: e.currentTarget.value}])
             }}
             on:blur={(e) => {
-              activeBoard.requestChanges([{type: 'set-name', name: e.target.value}])
+              activeBoard.requestChanges([{type: 'set-name', name: e.currentTarget.value}])
             }}
             on:keydown={(e) => {
               if (e.key === "Enter") {
-                e.target.blur()
+                e.currentTarget.blur()
               }
             }}
             style="font-size: 16px; font-weight: bold; border: none; background: transparent; color: rgba(86, 92, 108, 1.0); width: 120px;"

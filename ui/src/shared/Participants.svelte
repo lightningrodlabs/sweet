@@ -6,7 +6,7 @@
   import type { Board } from "../board";
 
   export let board: Board
-  export let highlightedAgent: AgentPubKey;
+  export let highlightedAgent: AgentPubKey | undefined = undefined;
   export let max = 5
   $: participants = board ? board.sessionParticipants() : undefined
 

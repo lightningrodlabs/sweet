@@ -27,3 +27,7 @@ jobs:
         run: |
           nix develop --command bash -c "npm i && npm t"
 
+
+      - name: UI type check, unit tests and build
+        run: |
+          nix develop --command bash -c "npm run check -w ui && npm test -w ui && npm run build -w ui"

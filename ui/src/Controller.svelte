@@ -9,6 +9,8 @@
     import BoardMenu from "./BoardMenu.svelte";
     import type { WeaveClient } from "@theweave/api";;
     import { get } from 'svelte/store';
+    import { onDestroy } from 'svelte';
+    import { setMainBoardList } from './boardSource';
 
     export let roleName = ""
     export let client : AppClient
@@ -22,6 +24,9 @@
       roleName,
     );
     let synStore: SynStore = store.synStore
+    // Search in this window reads the boards this view already keeps loaded.
+    setMainBoardList(store.boardList)
+    onDestroy(() => setMainBoardList(undefined))
     let resetVar = true;
 
     $: activeBoardHash = store.boardList.activeBoardHash
@@ -96,7 +101,7 @@
                       <!-- <SpreadsheetPane activeBoard={$activeBoard} participants={$participants.value} profiles={profiles.value} myProfile={$profile.value} tabView={true}/> -->
                     {:else if $boardData.value.latestState.type === "document"}
                       <!-- <CalcyPane on:reset={() => resetPane()} activeBoard={$activeBoard} myProfile={$profile.value} participants={$participants.value} profiles={profiles.value}/> -->
-                       <DocumentPane activeBoard={$activeBoard} participants={$participants.value} profiles={profiles.value} myProfile={$profile.value}/>
+                       <div class="unsupported">Calcy cannot open text documents yet.</div>
                     {/if}
                   {/if}
                 {/if}

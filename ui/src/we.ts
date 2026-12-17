@@ -1,11 +1,11 @@
 import { DocumentStore, SynClient, SynStore, WorkspaceStore } from '@holochain-syn/core';
 import type { BoardEphemeralState, BoardState } from './board';
-import { asyncDerived, pipe, sliceAndJoin, toPromise } from '@holochain-open-dev/stores';
-import { BoardType } from './boardList';
-import type { AppletHash, AppletServices, AssetInfo, RecordInfo, WAL, WeaveServices } from '@theweave/api';
+import { toPromise } from '@holochain-open-dev/stores';
+import { searchSheets, sheetSearchHits } from './sheetSearch';
+import { boardSource } from './boardSource';
+import type { AppletHash, AppletServices, AssetInfo, RecordInfo, SearchHit, SearchOptions, WAL, WeaveServices } from '@theweave/api';
 import { getMyDna } from './util';
-import { LazyHoloHashMap } from '@holochain/client';
-import type { AppClient, RoleName } from '@holochain/client';
+import type { AppClient } from '@holochain/client';
 
 
 const ROLE_NAME = "calcy"
@@ -48,7 +48,7 @@ export const appletServices: AppletServices = {
       // }
     },
     // NOTE (Holochain 0.7 / @theweave/api 0.7): `blockTypes` was removed from
-    // AppletServices, which is now exactly { creatables, getAssetInfo, search }.
+    // AppletServices.
     // The 'active_boards' block this applet used to offer no longer exists as a
     // Moss surface; ControllerBlockActiveBoards.svelte is therefore unreachable.
     // The component and the RenderType.BlockActiveBoards enum member are kept so
@@ -97,41 +97,21 @@ export const appletServices: AppletServices = {
       weaveServices: WeaveServices,
       searchFilter: string
     ): Promise<Array<WAL>> => {
-        const synClient = new SynClient(appletClient, ROLE_NAME, ZOME_NAME);
-        const synStore = new SynStore(synClient, true);
-        const boardHashes = asyncDerived(synStore.documentsByTag.get(BoardType.active),x=>Array.from(x.keys()))
-            
-        const boardData = new LazyHoloHashMap( documentHash => {
-            const docStore = synStore.documents.get(documentHash)
-    
-            const workspace = pipe(docStore.allWorkspaces,
-                workspaces => {
-                    return new WorkspaceStore(docStore, Array.from(workspaces.keys())[0])
-                }
-            ) 
-            const latestState = pipe(workspace, 
-                w => w.latestState
-                )
-            return latestState
-        })
-    
-        const allBoardsAsync = pipe(boardHashes,
-            docHashes => sliceAndJoin(boardData, docHashes)
-        )
-
-        const allBoards = Array.from((await toPromise(allBoardsAsync)).entries())
+        const boards = await boardSource(appletClient).allBoards()
         const dnaHash = await getMyDna(ROLE_NAME, appletClient)
-        const searchText = searchFilter.toLowerCase()
-
-        let hrls: Array<WAL> = allBoards
-            .filter((r) => !!r)
-            .filter((r) => {
-                const state = r[1]
-                return state.name.toLowerCase().includes(searchText)
-            })
-            .map((r) => ({ hrl: [dnaHash, r![0]], context: JSON.stringify({docType: r![1].type}) }));
-        
-        return hrls
+        return searchSheets(boards, searchFilter, 0)
+            .map(({ hash, state }) => ({ hrl: [dnaHash, hash], context: JSON.stringify({docType: state.type}) }))
+    },
+    searchAssets: async (
+      appletClient: AppClient,
+      appletHash: AppletHash,
+      weaveServices: WeaveServices,
+      searchFilter: string,
+      options: SearchOptions,
+    ): Promise<Array<SearchHit>> => {
+        const boards = await boardSource(appletClient).allBoards()
+        const dnaHash = await getMyDna(ROLE_NAME, appletClient)
+        return sheetSearchHits(boards, searchFilter, options, dnaHash,
+            { spreadsheet: spreadsheetIcon, document: textDocumentIcon })
     },
 };
-  

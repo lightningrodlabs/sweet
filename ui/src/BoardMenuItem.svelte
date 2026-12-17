@@ -22,7 +22,7 @@
   $: docStore = store.synStore.documents.get(boardHash)
 </script>
 <div class="wrapper" 
-    title={$boardData?.value?.latestState.name}
+    title={$boardData?.status === "complete" ? $boardData.value.latestState.name : ""}
     on:mousedown={()=>{
       dispatch("select")
     }} >

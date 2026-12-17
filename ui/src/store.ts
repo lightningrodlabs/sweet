@@ -1,8 +1,8 @@
 import {
-    type AppAgentClient,
+    type AppClient,
     type EntryHash,
     type AgentPubKeyB64,
-    type AppAgentCallZomeRequest,
+    type RoleNameCallZomeRequest,
     type RoleName,
     encodeHashToBase64,
     type EntryHashB64,
@@ -19,7 +19,7 @@ import type { v1 as uuidv1 } from "uuid";
 import { get, writable, type Unsubscriber, type Writable } from "svelte/store";
 import type { ProfilesStore } from '@holochain-open-dev/profiles';
 import type { BoardState } from './board';
-import type { WeClient } from "@theweave/api";;
+import type { WeaveClient } from "@theweave/api";
 import { HoloHashMap } from '@holochain/client';
 import { getMyDna } from './util';
 
@@ -29,10 +29,10 @@ TimeAgo.addDefaultLocale(en)
 const ZOME_NAME = 'syn'
 
 export class CalcyService {
-    constructor(public client: AppAgentClient, public roleName, public zomeName = ZOME_NAME) {}
+    constructor(public client: AppClient, public roleName, public zomeName = ZOME_NAME) {}
 
     private callZome(fnName: string, payload: any) {
-        const req: AppAgentCallZomeRequest = {
+        const req: RoleNameCallZomeRequest = {
             role_name: this.roleName,
             zome_name: this.zomeName,
             fn_name: fnName,
@@ -59,15 +59,15 @@ export class CalcyStore {
     boardList: BoardList;
     updating = false
     synStore: SynStore;
-    client: AppAgentClient;
+    client: AppClient;
     uiProps: Writable<UIProps>
     unsub: Unsubscriber
     dnaHash: DnaHash
 
     constructor(
-        public weClient : WeClient,
+        public weClient : WeaveClient,
         public profilesStore: ProfilesStore,
-        protected clientIn: AppAgentClient,
+        protected clientIn: AppClient,
         protected roleName: RoleName,
         protected zomeName: string = ZOME_NAME
     ) {

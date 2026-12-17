@@ -78,7 +78,7 @@
                     <!-- <SpreadsheetPane activeBoard={$activeBoard} participants={$participants.value} profiles={profiles.value} myProfile={$profile.value} tabView={true}/> -->
                   {:else if $boardData.value.latestState.type === "document"}
                     <!-- <CalcyPane on:reset={() => resetPane()} activeBoard={$activeBoard} myProfile={$profile.value} participants={$participants.value} profiles={profiles.value} tabView={true}/> -->
-                      <DocumentPane activeBoard={$activeBoard} participants={$participants.value} profiles={profiles.value} myProfile={$profile.value} tabView={true}/>
+                      <div class="unsupported">Calcy cannot open text documents yet.</div>
                     {/if}                
                 {/if}
               {/if}

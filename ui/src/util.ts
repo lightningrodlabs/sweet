@@ -1,4 +1,4 @@
-import { type EntryHash, type DnaHash, CellType } from "@holochain/client";
+import { type EntryHash, type DnaHash, type AppClient, CellType } from "@holochain/client";
 import { JSONX } from '@univerjs/core';
 import { cloneDeep } from "lodash";
 
@@ -112,16 +112,16 @@ export const hashEqual = (a:EntryHash, b:EntryHash) : boolean => {
   return true;
 }
 
-export const getMyDna = async (role:string, client: AppAgentClient) : Promise<DnaHash>  => {
+export const getMyDna = async (role:string, client: AppClient) : Promise<DnaHash>  => {
   const appInfo = await client.appInfo();
-  const dnaHash = appInfo.cell_info[role][0].value.cell_id[0];
-  return dnaHash
+  const cell = appInfo.cell_info[role].find(c => c.type === CellType.Provisioned)
+  if (!cell || cell.type !== CellType.Provisioned) throw new Error(`no provisioned cell for role ${role}`)
+  return cell.value.cell_id[0]
 } 
 
 
 // CONVERT TO PURE STRING UDM
 import type { IDocumentBody } from '@univerjs/core'
-import { act } from "react";
 
 const UNIVER_PARAGRAPH_END_SYMBOL = '\r'
 const UNIVER_SECTION_END_SYMBOL = '\n'

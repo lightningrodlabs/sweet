@@ -19,7 +19,7 @@ export type BoardProps = {
 
 export type BoardEphemeralState = { [key: string]: string };
 
-export interface BoardState {
+export type BoardState = {
   name: string;
   type: string;
   props: BoardProps;
