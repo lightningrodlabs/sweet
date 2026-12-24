@@ -114,7 +114,7 @@
     "@univerjs/uniscript": "^0.25.2"
   },
   "devDependencies": {
-    "@theweave/cli": "^0.16.0-rc.14",
+    "@theweave/cli": "^0.16.0-rc.17",
     "@holochain/hc-spin": "^0.700.2",
     "bestzip": "^2.2.0",
     "concurrently": "^6.2.1",
